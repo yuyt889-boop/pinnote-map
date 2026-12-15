@@ -59,6 +59,9 @@ function AppIcon({ name, size = 20 }: { name: string; size?: number }) {
   if (name === "upload") {
     return <svg {...shared}><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>;
   }
+  if (name === "user") {
+    return <svg {...shared}><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>;
+  }
   return <svg {...shared}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
@@ -154,6 +157,8 @@ export default function Home() {
   const [caption, setCaption] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [showUploader, setShowUploader] = useState(false);
+  // スマホ下部ナビで表示する画面を切り替える。
+  const [mobileTab, setMobileTab] = useState<"map" | "memories" | "account">("map");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -314,6 +319,7 @@ export default function Home() {
   function choosePhoto(photo: Photo) {
     setActivePhoto(photo);
     setSelectedLocation({ lat: photo.latitude, lng: photo.longitude });
+    setMobileTab("map");
   }
 
   const savedCount = photos.length;
@@ -328,7 +334,7 @@ export default function Home() {
         </a>
 
         <div className="sidebar-label">あなたの旅の記録</div>
-        <button className="nav-item nav-item-active" type="button">
+        <button className={`nav-item${mobileTab === "map" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "map"} onClick={() => setMobileTab("map")}>
           <AppIcon name="compass" size={19} /><span>マップ</span>
           <span className="nav-count">{savedCount}</span>
         </button>
@@ -336,8 +342,14 @@ export default function Home() {
         <div className="collection-heading">
           <span className="sidebar-label">コレクション</span>
         </div>
-        <button className="collection-item" type="button" onClick={() => setActivePhoto(null)}>
-          <span className="collection-dot" /><span>すべての思い出</span><span className="collection-count">{savedCount}</span>
+        <button className={`collection-item${mobileTab === "memories" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "memories"} onClick={() => {
+          setActivePhoto(null);
+          setMobileTab("memories");
+        }}>
+          <AppIcon name="camera" size={18} /><span>思い出</span><span className="collection-count">{savedCount}</span>
+        </button>
+        <button className={`mobile-account-nav${mobileTab === "account" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "account"} onClick={() => setMobileTab("account")}>
+          <AppIcon name="user" size={19} /><span>アカウント</span>
         </button>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
@@ -382,7 +394,7 @@ export default function Home() {
           </div>
         </header>
 
-        <div className="content">
+        <div className="content" data-mobile-tab={mobileTab}>
           <div className="intro-row">
             <div>
               <p className="eyebrow">旅の記憶を、ひとつずつ</p>
@@ -404,6 +416,27 @@ export default function Home() {
           )}
           {notice && <div className="inline-notice" role="status">{notice}</div>}
           {errorMessage && <div className="inline-error" role="alert">{errorMessage}</div>}
+
+          <section className="mobile-account-panel" aria-label="アカウント">
+            <p className="eyebrow">アカウント</p>
+            {user ? (
+              <>
+                <h2>旅の記録を保存中</h2>
+                <p className="mobile-account-email">{user.email}</p>
+                <p className="mobile-account-description">保存した写真や場所は、このアカウントからいつでも確認できます。</p>
+                <button className="primary-button" type="button" onClick={handleSignOut}>ログアウト</button>
+              </>
+            ) : (
+              <>
+                <h2>旅の思い出を残そう</h2>
+                <p className="mobile-account-description">ログインすると、写真や訪れた場所を自分だけの地図に保存できます。</p>
+                <div className="mobile-account-actions">
+                  <button className="primary-button" type="button" onClick={() => setAuthMode("sign-in")}>ログイン</button>
+                  <button className="mobile-secondary-button" type="button" onClick={() => setAuthMode("sign-up")}>新規登録</button>
+                </div>
+              </>
+            )}
+          </section>
 
           <div className="map-layout">
             <section className="map-panel" aria-label="旅行の地図">
