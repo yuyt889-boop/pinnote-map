@@ -398,7 +398,6 @@ export default function Home() {
           <div className="intro-row">
             <div>
               <p className="eyebrow">旅の記憶を、ひとつずつ</p>
-              <h1>思い出を、<em>地図に。</em></h1>
               <p className="intro-copy">心に残る場所を、写真と一緒に記録しよう。</p>
             </div>
             <div className="memory-total"><span>{String(savedCount).padStart(2, "0")}</span><small>保存した思い出</small></div>
