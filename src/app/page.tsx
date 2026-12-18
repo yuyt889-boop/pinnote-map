@@ -200,6 +200,27 @@ export default function Home() {
   const savedCount = photos.length;
   const setupNeeded = !supabase;
 
+  function openUploader() {
+    setErrorMessage("");
+    if (!selectedLocation) {
+      setNotice("先に地図上の場所を選び、そこに写真を追加してください。");
+      return;
+    }
+    setShowUploader(true);
+  }
+
+  function selectTokyo() {
+    setSelectedLocation(initialCenter);
+    setActivePhoto(null);
+    setNotice("東京を選択しました。写真を追加して思い出を保存できます。");
+  }
+
+  function selectLocation(location: Coordinates) {
+    setSelectedLocation(location);
+    setActivePhoto(null);
+    setNotice("場所を選択しました。ログインして写真を追加すると、思い出を保存できます。");
+  }
+
   return (
     <main className="app-shell">
       <Sidebar
@@ -213,28 +234,11 @@ export default function Home() {
       />
 
       <section className="workspace">
-        <header className="topbar">
-          <div className="breadcrumb"><span>旅の記録</span><span className="breadcrumb-slash">/</span><strong>すべての思い出</strong></div>
-          <div className="topbar-actions">
-            <span className="privacy-label"><span className="privacy-dot" /> 自分だけの記録</span>
-            {user ? (
-              <button className="primary-button" type="button" onClick={() => {
-                setErrorMessage("");
-                if (!selectedLocation) {
-                  setNotice("先に地図上の場所を選び、そこに写真を追加してください。");
-                  return;
-                }
-                setShowUploader(true);
-              }}>
-                <AppIcon name="camera" size={17} /> 思い出を追加
-              </button>
-            ) : (
-              <button className="primary-button" type="button" onClick={() => setAuthMode("sign-in")}>
-                ログイン <AppIcon name="arrow" size={16} />
-              </button>
-            )}
-          </div>
-        </header>
+        <Topbar
+          user={user}
+          onAddMemory={openUploader}
+          onAuthModeChange={setAuthMode}
+        />
 
         <div className="content" data-mobile-tab={mobileTab}>
           <div className="intro-row">
@@ -258,120 +262,32 @@ export default function Home() {
           {notice && <div className="inline-notice" role="status">{notice}</div>}
           {errorMessage && <div className="inline-error" role="alert">{errorMessage}</div>}
 
-          <section className="mobile-account-panel" aria-label="アカウント">
-            <p className="eyebrow">アカウント</p>
-            {user ? (
-              <>
-                <h2>旅の記録を保存中</h2>
-                <p className="mobile-account-email">{user.email}</p>
-                <p className="mobile-account-description">保存した写真や場所は、このアカウントからいつでも確認できます。</p>
-                <button className="primary-button" type="button" onClick={handleSignOut}>ログアウト</button>
-              </>
-            ) : (
-              <>
-                <h2>旅の思い出を残そう</h2>
-                <p className="mobile-account-description">ログインすると、写真や訪れた場所を自分だけの地図に保存できます。</p>
-                <div className="mobile-account-actions">
-                  <button className="primary-button" type="button" onClick={() => setAuthMode("sign-in")}>ログイン</button>
-                  <button className="mobile-secondary-button" type="button" onClick={() => setAuthMode("sign-up")}>新規登録</button>
-                </div>
-              </>
-            )}
-          </section>
+          <MobileAccountPanel
+            user={user}
+            onSignOut={handleSignOut}
+            onAuthModeChange={setAuthMode}
+          />
 
           <div className="map-layout">
-            <section className="map-panel" aria-label="旅行の地図">
-              <div className="map-toolbar">
-                <div className="map-toolbar-title"><span className="live-dot" /> 地図 <span className="map-toolbar-separator">·</span> <span className="map-location-label">{selectedLocation ? "場所を選択中" : "東京、日本"}</span></div>
-                <button className="map-action" type="button" onClick={() => {
-                  setSelectedLocation(initialCenter);
-                  setActivePhoto(null);
-                  setNotice("東京を選択しました。写真を追加して思い出を保存できます。");
-                }}>
-                  <AppIcon name="pin" size={15} /> <span>東京を選択</span>
-                </button>
-              </div>
-              <div className="map-canvas">
-                <LocationMap
-                  photos={photos}
-                  selectedLocation={selectedLocation}
-                  googleMapsKey={googleMapsKey}
-                  onLocationSelect={(location) => {
-                    setSelectedLocation(location);
-                    setActivePhoto(null);
-                    setNotice("場所を選択しました。ログインして写真を追加すると、思い出を保存できます。");
-                  }}
-                  onPhotoSelect={choosePhoto}
-                />
-                <div className="map-hint"><span className="hint-pin"><AppIcon name="pin" size={15} /></span><span>地図をクリックして場所を選択</span></div>
-                {activePhoto && (
-                  <div className="photo-popover">
-                    <button className="popover-close" type="button" aria-label="写真の詳細を閉じる" onClick={() => setActivePhoto(null)}><AppIcon name="close" size={15} /></button>
-                    <Image src={activePhoto.signedUrl} alt={activePhoto.caption || "旅の思い出"} width={150} height={96} unoptimized />
-                    <div className="popover-caption">{activePhoto.caption || "忘れたくないひととき"}</div>
-                    <div className="popover-date">{formatDate(activePhoto.inserted_at)}</div>
-                  </div>
-                )}
-              </div>
-              <div className="map-footer">
-                <span><span className="legend-dot" /> あなたの思い出</span>
-                <span className="map-footer-note">保存した場所はあなただけが見られます</span>
-              </div>
-            </section>
-
-            <aside className="memories-panel">
-              <div className="memories-heading">
-                <div><p className="eyebrow">旅のひとコマ</p><h2>最近の思い出</h2></div>
-                <span className="memories-number">{String(savedCount).padStart(2, "0")}</span>
-              </div>
-
-              {photos.length > 0 ? (
-                <div className="memory-list">
-                  {photos.slice(0, 8).map((photo) => (
-                    <button
-                      className={`memory-card${activePhoto?.id === photo.id ? " memory-card-active" : ""}`}
-                      key={photo.id}
-                      type="button"
-                      onClick={() => choosePhoto(photo)}
-                    >
-                      <Image src={photo.signedUrl} alt="" width={56} height={56} unoptimized className="memory-thumb" />
-                      <span className="memory-card-copy">
-                        <strong>{photo.caption || "忘れたくないひととき"}</strong>
-                        <span><AppIcon name="pin" size={12} /> {photo.latitude.toFixed(3)}, {photo.longitude.toFixed(3)}</span>
-                        <small>{formatDate(photo.inserted_at)}</small>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="empty-memories">
-                  <div className="empty-illustration">
-                    <span className="empty-sun" />
-                    <span className="empty-hill hill-back" />
-                    <span className="empty-hill hill-front" />
-                    <span className="empty-pin"><AppIcon name="pin" size={20} /></span>
-                  </div>
-                  <h3>ここから旅の記録が始まります</h3>
-                  <p>お気に入りの場所にピンを立て、写真を追加して、地図に思い出を残しましょう。</p>
-                  {!user && (
-                    <button className="text-button" type="button" onClick={() => setAuthMode("sign-up")}>アカウントを作成 <AppIcon name="arrow" size={15} /></button>
-                  )}
-                  {user && !showUploader && (
-                    <button className="text-button" type="button" onClick={() => {
-                      if (!selectedLocation) {
-                        setNotice("先に地図上の場所を選び、そこに写真を追加してください。");
-                      } else {
-                        setShowUploader(true);
-                      }
-                    }}>最初の写真を追加 <AppIcon name="arrow" size={15} /></button>
-                  )}
-                </div>
-              )}
-              <div className="memories-footer">
-                <span>いつか、このピンがあなただけの物語に。</span>
-                <span className="footer-sparkle">✳</span>
-              </div>
-            </aside>
+            <MapPanel
+              photos={photos}
+              selectedLocation={selectedLocation}
+              activePhoto={activePhoto}
+              googleMapsKey={googleMapsKey}
+              onLocationSelect={selectLocation}
+              onPhotoSelect={choosePhoto}
+              onActivePhotoClear={() => setActivePhoto(null)}
+              onTokyoSelect={selectTokyo}
+            />
+            <MemoriesPanel
+              photos={photos}
+              user={user}
+              activePhoto={activePhoto}
+              showUploader={showUploader}
+              onPhotoSelect={choosePhoto}
+              onAuthModeChange={setAuthMode}
+              onFirstPhotoAdd={openUploader}
+            />
           </div>
           <footer className="page-footer"><span>心に残る場所のための旅の記録。</span><span>あなただけのプライベートマップ <span className="footer-lock">·</span></span></footer>
         </div>
