@@ -1,145 +1,20 @@
 "use client";
 
-import { APIProvider, Map, Marker } from "@vis.gl/react-google-maps";
-import Image from "next/image";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
+import { AuthDialog } from "@/components/AuthDialog";
+import { UploadDialog } from "@/components/UploadDialog";
+import { Sidebar } from "@/components/Sidebar";
+import { Topbar } from "@/components/Topbar";
+import { MobileAccountPanel } from "@/components/MobileAccountPanel";
+import { MapPanel, initialCenter } from "@/components/MapPanel";
+import { MemoriesPanel } from "@/components/MemoriesPanel";
+import type { AuthMode, Coordinates, Photo } from "@/types/travel";
 
-type Coordinates = { lat: number; lng: number };
-type Photo = {
-  id: string;
-  caption: string;
-  latitude: number;
-  longitude: number;
-  inserted_at: string;
-  signedUrl: string;
-};
-type AuthMode = "sign-in" | "sign-up";
-
-const initialCenter = { lat: 35.6812, lng: 139.7671 };
 const maxFileSize = 10 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
-
-// 写真の保存日時を、日本語の年月日表示に整形する。
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ja-JP", {
-    day: "numeric",
-    year: "numeric",
-    month: "long",
-  }).format(new Date(value));
-}
-
-function AppIcon({ name, size = 20 }: { name: string; size?: number }) {
-  const shared = {
-    width: size,
-    height: size,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true as const,
-  };
-
-  if (name === "pin") {
-    return <svg {...shared}><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>;
-  }
-  if (name === "camera") {
-    return <svg {...shared}><path d="M14 5h-4L8.5 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5L14 5Z" /><circle cx="12" cy="13" r="3" /></svg>;
-  }
-  if (name === "compass") {
-    return <svg {...shared}><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z" /></svg>;
-  }
-  if (name === "close") {
-    return <svg {...shared}><path d="m18 6-12 12M6 6l12 12" /></svg>;
-  }
-  if (name === "upload") {
-    return <svg {...shared}><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>;
-  }
-  if (name === "user") {
-    return <svg {...shared}><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>;
-  }
-  return <svg {...shared}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-}
-
-// APIキーの有無に応じて、プレビューまたは操作可能なGoogleマップを表示する。
-function LocationMap({
-  photos,
-  selectedLocation,
-  onLocationSelect,
-  onPhotoSelect,
-}: {
-  photos: Photo[];
-  selectedLocation: Coordinates | null;
-  onLocationSelect: (coordinates: Coordinates) => void;
-  onPhotoSelect: (photo: Photo) => void;
-}) {
-  if (!googleMapsKey) {
-    return (
-      <div className="map-placeholder" role="img" aria-label="東京周辺の地図プレビュー">
-        <div className="map-grid" />
-        <div className="map-water" />
-        <div className="map-road road-one" />
-        <div className="map-road road-two" />
-        <div className="map-road road-three" />
-        <div className="map-park"><span>代々木公園</span></div>
-        <div className="map-river" />
-        <div className="map-place place-one">新宿</div>
-        <div className="map-place place-two">渋谷</div>
-        <div className="map-place place-three">千代田</div>
-        <div className="map-preview-pin"><AppIcon name="pin" size={27} /></div>
-        <div className="map-zoom"><button aria-label="拡大">+</button><button aria-label="縮小">−</button></div>
-        <div className="map-attribution">地図のプレビュー · Google Maps APIキーを設定すると利用できます</div>
-      </div>
-    );
-  }
-
-  return (
-    <APIProvider apiKey={googleMapsKey} language="ja" region="JP">
-      <Map
-        defaultCenter={initialCenter}
-        defaultZoom={12}
-        gestureHandling="greedy"
-        disableDefaultUI
-        zoomControl
-        mapTypeControl={false}
-        streetViewControl={false}
-        fullscreenControl={false}
-        clickableIcons={false}
-        onClick={(event) => {
-          if (event.detail.latLng) onLocationSelect(event.detail.latLng);
-        }}
-        className="google-map"
-      >
-        {photos.map((photo) => (
-          <Marker
-            key={photo.id}
-            position={{ lat: photo.latitude, lng: photo.longitude }}
-            title={photo.caption || "旅行の写真"}
-            onClick={() => onPhotoSelect(photo)}
-          />
-        ))}
-        {selectedLocation && (
-          <Marker
-            position={selectedLocation}
-            title="選択中の地点"
-            icon={{
-              path: google.maps.SymbolPath.CIRCLE,
-              scale: 9,
-              fillColor: "#e76f51",
-              fillOpacity: 1,
-              strokeColor: "#ffffff",
-              strokeWeight: 3,
-            }}
-          />
-        )}
-      </Map>
-    </APIProvider>
-  );
-}
 
 export default function Home() {
   const supabase = useMemo<SupabaseClient | null>(() => {
@@ -327,48 +202,15 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="#" aria-label="roamnotes ホーム">
-          <span className="brand-mark"><AppIcon name="pin" size={22} /></span>
-          <span className="brand-name">roam<span>notes</span></span>
-        </a>
-
-        <div className="sidebar-label">あなたの旅の記録</div>
-        <button className={`nav-item${mobileTab === "map" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "map"} onClick={() => setMobileTab("map")}>
-          <AppIcon name="compass" size={19} /><span>マップ</span>
-          <span className="nav-count">{savedCount}</span>
-        </button>
-        <div className="sidebar-divider" />
-        <div className="collection-heading">
-          <span className="sidebar-label">コレクション</span>
-        </div>
-        <button className={`collection-item${mobileTab === "memories" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "memories"} onClick={() => {
-          setActivePhoto(null);
-          setMobileTab("memories");
-        }}>
-          <AppIcon name="camera" size={18} /><span>思い出</span><span className="collection-count">{savedCount}</span>
-        </button>
-        <button className={`mobile-account-nav${mobileTab === "account" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "account"} onClick={() => setMobileTab("account")}>
-          <AppIcon name="user" size={19} /><span>アカウント</span>
-        </button>
-        <div className="sidebar-bottom">
-          <div className="sidebar-tip">
-            <span className="tip-icon">✳</span>
-            <p>訪れた場所には物語がある。<br /><strong>大切な思い出を残そう。</strong></p>
-          </div>
-          {user ? (
-            <div className="profile-row">
-              <span className="avatar">{(user.email?.[0] ?? "Y").toUpperCase()}</span>
-              <span className="profile-email">{user.email}</span>
-              <button className="sign-out" type="button" onClick={handleSignOut}>ログアウト</button>
-            </div>
-          ) : (
-            <button className="sidebar-login" type="button" onClick={() => setAuthMode("sign-in")}>
-              <span className="avatar">Y</span><span>ログイン</span>
-            </button>
-          )}
-        </div>
-      </aside>
+      <Sidebar
+        user={user}
+        savedCount={savedCount}
+        mobileTab={mobileTab}
+        onTabChange={setMobileTab}
+        onActivePhotoClear={() => setActivePhoto(null)}
+        onSignOut={handleSignOut}
+        onAuthModeChange={setAuthMode}
+      />
 
       <section className="workspace">
         <header className="topbar">
@@ -453,6 +295,7 @@ export default function Home() {
                 <LocationMap
                   photos={photos}
                   selectedLocation={selectedLocation}
+                  googleMapsKey={googleMapsKey}
                   onLocationSelect={(location) => {
                     setSelectedLocation(location);
                     setActivePhoto(null);
@@ -535,55 +378,31 @@ export default function Home() {
       </section>
 
       {authMode && (
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setAuthMode(null);
-        }}>
-          <section className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-            <button className="dialog-close" type="button" aria-label="閉じる" onClick={() => setAuthMode(null)}><AppIcon name="close" /></button>
-            <span className="dialog-mark"><AppIcon name="pin" size={23} /></span>
-            <p className="eyebrow">あなただけの旅の記録</p>
-            <h2 id="auth-title">{authMode === "sign-in" ? "おかえりなさい。" : "旅の思い出を残そう。"}</h2>
-            <p className="dialog-copy">{authMode === "sign-in" ? "ログインして、保存した場所を見てみましょう。" : "お気に入りの場所を記録する、あなただけの地図を作りましょう。"}</p>
-            <form className="dialog-form" onSubmit={handleAuth}>
-              <label htmlFor="email">メールアドレス</label>
-              <input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-              <label htmlFor="password">パスワード</label>
-              <input id="password" type="password" autoComplete={authMode === "sign-in" ? "current-password" : "new-password"} minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
-              <button className="primary-button dialog-submit" type="submit" disabled={busy || setupNeeded}>{busy ? "処理中…" : authMode === "sign-in" ? "ログイン" : "アカウントを作成"} <AppIcon name="arrow" size={16} /></button>
-            </form>
-            {setupNeeded && <p className="dialog-hint">先にSupabaseのURLと公開キーを<code>.env.local</code>に設定してください。</p>}
-            <p className="dialog-switch">
-              {authMode === "sign-in" ? "初めてご利用ですか？" : "すでにアカウントをお持ちですか？"}{" "}
-              <button type="button" onClick={() => setAuthMode(authMode === "sign-in" ? "sign-up" : "sign-in")}>
-                {authMode === "sign-in" ? "新規登録" : "ログイン"}
-              </button>
-            </p>
-          </section>
-        </div>
+        <AuthDialog
+          mode={authMode}
+          email={email}
+          password={password}
+          busy={busy}
+          setupNeeded={setupNeeded}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onSubmit={handleAuth}
+          onClose={() => setAuthMode(null)}
+          onModeChange={setAuthMode}
+        />
       )}
 
-      {showUploader && user && (
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setShowUploader(false);
-        }}>
-          <section className="dialog-card upload-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-title">
-            <button className="dialog-close" type="button" aria-label="閉じる" onClick={() => setShowUploader(false)}><AppIcon name="close" /></button>
-            <span className="dialog-mark"><AppIcon name="camera" size={22} /></span>
-            <p className="eyebrow">この瞬間を記録する</p>
-            <h2 id="upload-title">思い出の場所を残そう。</h2>
-            <p className="dialog-copy">選択した場所: {selectedLocation?.lat.toFixed(4)}, {selectedLocation?.lng.toFixed(4)}</p>
-            <form className="dialog-form" onSubmit={handleUpload}>
-              <label htmlFor="photo-caption">ひとことメモ <span className="optional-label">任意</span></label>
-              <input id="photo-caption" type="text" maxLength={140} placeholder="京都で過ごした最高の午後…" value={caption} onChange={(event) => setCaption(event.target.value)} />
-              <label htmlFor="photo-file">写真を選択</label>
-              <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} required />
-              <p className="upload-hint">JPEG、PNG、WebP形式 · 10 MBまで</p>
-              <button className="primary-button dialog-submit" type="submit" disabled={busy || !uploadFile}>
-                <AppIcon name="upload" size={17} /> {busy ? "保存しています…" : "思い出を保存"}
-              </button>
-            </form>
-          </section>
-        </div>
+      {showUploader && user && selectedLocation && (
+        <UploadDialog
+          selectedLocation={selectedLocation}
+          caption={caption}
+          uploadFile={uploadFile}
+          busy={busy}
+          onCaptionChange={setCaption}
+          onFileChange={setUploadFile}
+          onSubmit={handleUpload}
+          onClose={() => setShowUploader(false)}
+        />
       )}
       <span className="sr-only" aria-live="polite">{authReady ? "" : "旅の記録を読み込み中"}</span>
     </main>
