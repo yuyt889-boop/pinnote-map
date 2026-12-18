@@ -4,13 +4,12 @@ import Image from "next/image";
 import type { User } from "@supabase/supabase-js";
 import { AppIcon } from "@/components/AppIcon";
 import { formatDate } from "@/types/travel";
-import type { Coordinates, Photo, AuthMode } from "@/types/travel";
+import type { Photo, AuthMode } from "@/types/travel";
 
 type MemoriesPanelProps = {
   photos: Photo[];
   user: User | null;
   activePhoto: Photo | null;
-  selectedLocation: Coordinates | null;
   showUploader: boolean;
   onPhotoSelect: (photo: Photo) => void;
   onAuthModeChange: (mode: AuthMode) => void;
@@ -21,7 +20,6 @@ export function MemoriesPanel({
   photos,
   user,
   activePhoto,
-  selectedLocation,
   showUploader,
   onPhotoSelect,
   onAuthModeChange,
