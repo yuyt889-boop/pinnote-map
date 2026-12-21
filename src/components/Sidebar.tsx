@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { User } from "@supabase/supabase-js";
 import { AppIcon } from "@/components/AppIcon";
 import type { AuthMode } from "@/types/travel";
@@ -23,9 +24,15 @@ export function Sidebar({
 }: SidebarProps) {
   return (
     <aside className="sidebar">
-      <a className="brand" href="#" aria-label="roamnotes ホーム">
-        <span className="brand-mark"><AppIcon name="pin" size={22} /></span>
-        <span className="brand-name">roam<span>notes</span></span>
+      <a className="brand" href="#" aria-label="PinNote ホーム">
+        <Image
+          className="brand-logo"
+          src="/Code_Generated_Image.png"
+          alt=""
+          width={2302}
+          height={586}
+          priority
+        />
       </a>
       <div className="sidebar-label">あなたの旅の記録</div>
       <button className={`nav-item${mobileTab === "map" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "map"} onClick={() => onTabChange("map")}>
