@@ -31,7 +31,8 @@ export function Sidebar({
           alt=""
           width={2302}
           height={586}
-          priority
+          loading="eager"
+          fetchPriority="high"
         />
       </a>
       <div className="sidebar-label">あなたの旅の記録</div>

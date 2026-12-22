@@ -18,8 +18,9 @@ export function Topbar({ user, activeTab, onAddMemory, onAuthModeChange }: Topba
         <strong>{activeTab === "account" ? "プロフィール" : activeTab === "memories" ? "思い出" : "すべての思い出"}</strong>
       </div>
       <div className="topbar-actions">
-        <span className="privacy-label"><span className="privacy-dot" /> 自分だけの記録</span>
-        {activeTab !== "account" && user ? (
+        <span className="privacy-label"><span className="privacy-dot" /> 自分の記録</span>
+        {user ? (
+
           <button className="primary-button" type="button" onClick={onAddMemory}>
             <AppIcon name="camera" size={17} /> 思い出を追加
           </button>

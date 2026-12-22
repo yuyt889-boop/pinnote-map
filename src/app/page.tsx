@@ -244,8 +244,8 @@ export default function Home() {
         <div className="content" data-mobile-tab={mobileTab}>
           <div className="intro-row">
             <div>
-              <p className="eyebrow">旅の記憶を、ひとつずつ</p>
-              <p className="intro-copy">心に残る場所を、写真と一緒に記録しよう。</p>
+              <p className="eyebrow"></p>
+              <p className="intro-copy">記憶に残る場所を、写真と一緒に記録しよう</p>
             </div>
             <div className="memory-total"><span>{String(savedCount).padStart(2, "0")}</span><small>保存した思い出</small></div>
           </div>
