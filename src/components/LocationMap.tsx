@@ -1,10 +1,71 @@
 "use client";
 
-import { APIProvider, Map, Marker } from "@vis.gl/react-google-maps";
+import Image from "next/image";
+import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
+import { APIProvider, Map, Marker, useMap } from "@vis.gl/react-google-maps";
 import { AppIcon } from "@/components/AppIcon";
 import type { Coordinates, Photo } from "@/types/travel";
 
 const initialCenter = { lat: 35.6812, lng: 139.7671 };
+
+function PhotoMapMarker({
+  photo,
+  onPhotoSelect,
+}: {
+  photo: Photo;
+  onPhotoSelect: (photo: Photo) => void;
+}) {
+  const map = useMap();
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!map) return;
+
+    const markerContainer = document.createElement("div");
+    markerContainer.className = "photo-map-marker-overlay";
+    const overlay = new google.maps.OverlayView();
+
+    overlay.onAdd = () => {
+      const panes = overlay.getPanes();
+      if (!panes) return;
+      panes.overlayMouseTarget.appendChild(markerContainer);
+      google.maps.OverlayView.preventMapHitsAndGesturesFrom(markerContainer);
+      setContainer(markerContainer);
+    };
+    overlay.draw = () => {
+      const point = overlay.getProjection().fromLatLngToDivPixel({
+        lat: photo.latitude,
+        lng: photo.longitude,
+      });
+      if (!point) return;
+      markerContainer.style.left = `${point.x}px`;
+      markerContainer.style.top = `${point.y}px`;
+    };
+    overlay.onRemove = () => markerContainer.remove();
+
+    overlay.setMap(map);
+
+    return () => {
+      overlay.setMap(null);
+    };
+  }, [map, photo.latitude, photo.longitude]);
+
+  if (!container) return null;
+
+  return createPortal(
+    <button
+      className="photo-map-marker"
+      type="button"
+      aria-label={`写真を表示: ${photo.caption || "保存した思い出"}`}
+      title={photo.caption || "保存した写真"}
+      onClick={() => onPhotoSelect(photo)}
+    >
+      <Image src={photo.signedUrl} alt="" width={38} height={38} unoptimized draggable={false} />
+    </button>,
+    container,
+  );
+}
 
 export function LocationMap({
   photos,
@@ -54,14 +115,17 @@ export function LocationMap({
         onClick={(event) => {
           if (event.detail.latLng) onLocationSelect(event.detail.latLng);
         }}
+        onContextmenu={(event) => {
+          event.domEvent?.preventDefault();
+          if (event.detail.latLng) onLocationSelect(event.detail.latLng);
+        }}
         className="google-map"
       >
         {photos.map((photo) => (
-          <Marker
+          <PhotoMapMarker
             key={photo.id}
-            position={{ lat: photo.latitude, lng: photo.longitude }}
-            title={photo.caption || "旅行の写真"}
-            onClick={() => onPhotoSelect(photo)}
+            photo={photo}
+            onPhotoSelect={onPhotoSelect}
           />
         ))}
         {selectedLocation && (
@@ -71,7 +135,7 @@ export function LocationMap({
             icon={{
               path: google.maps.SymbolPath.CIRCLE,
               scale: 9,
-              fillColor: "#e76f51",
+              fillColor: "#808080",
               fillOpacity: 1,
               strokeColor: "#ffffff",
               strokeWeight: 3,

@@ -1,4 +1,8 @@
-import type { FormEvent } from "react";
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import type { Coordinates } from "@/types/travel";
 
@@ -23,6 +27,20 @@ export function UploadDialog({
   onSubmit,
   onClose,
 }: UploadDialogProps) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    onFileChange(file);
+    setPreviewUrl(file ? URL.createObjectURL(file) : null);
+  }
+
   return (
     <div className="modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
@@ -37,7 +55,12 @@ export function UploadDialog({
           <label htmlFor="photo-caption">ひとことメモ <span className="optional-label">任意</span></label>
           <input id="photo-caption" type="text" maxLength={140} placeholder="京都で過ごした最高の午後…" value={caption} onChange={(event) => onCaptionChange(event.target.value)} />
           <label htmlFor="photo-file">写真を選択</label>
-          <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => onFileChange(event.target.files?.[0] ?? null)} required />
+          <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} required />
+          {previewUrl && (
+            <div className="upload-preview">
+              <Image src={previewUrl} alt="選択した写真のプレビュー" width={360} height={240} unoptimized />
+            </div>
+          )}
           <p className="upload-hint">JPEG、PNG、WebP形式 · 10 MBまで</p>
           <button className="primary-button dialog-submit" type="submit" disabled={busy || !uploadFile}>
             <AppIcon name="upload" size={17} /> {busy ? "保存しています…" : "思い出を保存"}

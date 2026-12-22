@@ -7,7 +7,7 @@ import { AuthDialog } from "@/components/AuthDialog";
 import { UploadDialog } from "@/components/UploadDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { Topbar } from "@/components/Topbar";
-import { MobileAccountPanel } from "@/components/MobileAccountPanel";
+import { AccountPanel } from "@/components/AccountPanel";
 import { MapPanel, initialCenter } from "@/components/MapPanel";
 import { MemoriesPanel } from "@/components/MemoriesPanel";
 import type { AuthMode, Coordinates, Photo } from "@/types/travel";
@@ -236,6 +236,7 @@ export default function Home() {
       <section className="workspace">
         <Topbar
           user={user}
+          activeTab={mobileTab}
           onAddMemory={openUploader}
           onAuthModeChange={setAuthMode}
         />
@@ -262,8 +263,10 @@ export default function Home() {
           {notice && <div className="inline-notice" role="status">{notice}</div>}
           {errorMessage && <div className="inline-error" role="alert">{errorMessage}</div>}
 
-          <MobileAccountPanel
+          <AccountPanel
             user={user}
+            savedCount={savedCount}
+            setupNeeded={setupNeeded}
             onSignOut={handleSignOut}
             onAuthModeChange={setAuthMode}
           />
