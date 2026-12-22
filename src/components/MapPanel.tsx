@@ -46,7 +46,7 @@ export function MapPanel({
           onLocationSelect={onLocationSelect}
           onPhotoSelect={onPhotoSelect}
         />
-        <div className="map-hint"><span className="hint-pin"><AppIcon name="pin" size={15} /></span><span>地図をクリックして場所を選択</span></div>
+        <div className="map-hint"><span className="hint-pin"><AppIcon name="pin" size={15} /></span><span>地図をクリックまたは長押しして場所を選択</span></div>
         {activePhoto && (
           <div className="photo-popover">
             <button className="popover-close" type="button" aria-label="写真の詳細を閉じる" onClick={onActivePhotoClear}><AppIcon name="close" size={15} /></button>

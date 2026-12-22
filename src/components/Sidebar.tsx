@@ -46,7 +46,7 @@ export function Sidebar({
       }}>
         <AppIcon name="camera" size={18} /><span>思い出</span><span className="collection-count">{savedCount}</span>
       </button>
-      <button className={`mobile-account-nav${mobileTab === "account" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "account"} onClick={() => onTabChange("account")}>
+      <button className={`account-nav${mobileTab === "account" ? " nav-item-active" : ""}`} type="button" aria-pressed={mobileTab === "account"} onClick={() => onTabChange("account")}>
         <AppIcon name="user" size={19} /><span>アカウント</span>
       </button>
       <div className="sidebar-bottom">
