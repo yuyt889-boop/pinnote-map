@@ -11,6 +11,15 @@ export function AppIcon({ name, size = 20 }: { name: string; size?: number }) {
     "aria-hidden": true as const,
   };
 
+  if (name === "home") {
+    return <svg {...shared}><path d="m3 10 9-7 9 7" /><path d="M5 9v12h14V9M9 21v-7h6v7" /></svg>;
+  }
+  if (name === "search") {
+    return <svg {...shared}><circle cx="10.8" cy="10.8" r="7" /><path d="m16 16 4.5 4.5" /></svg>;
+  }
+  if (name === "filter") {
+    return <svg {...shared}><path d="M4 5h16l-6.5 7.5v5L10.5 20v-7.5L4 5Z" /></svg>;
+  }
   if (name === "pin") {
     return <svg {...shared}><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>;
   }
