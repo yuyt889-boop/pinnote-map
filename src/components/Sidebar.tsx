@@ -23,7 +23,7 @@ export function Sidebar({
   onAuthModeChange,
 }: SidebarProps) {
   return (
-    <aside className="sidebar">
+    <aside className="sidebar hidden md:flex">
       <a className="brand" href="#" aria-label="PinNote ホーム">
         <Image
           className="brand-logo"

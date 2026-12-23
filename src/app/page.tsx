@@ -7,6 +7,7 @@ import { AuthDialog } from "@/components/AuthDialog";
 import { UploadDialog } from "@/components/UploadDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { Topbar } from "@/components/Topbar";
+import { BottomNav } from "@/components/BottomNav";
 import { AccountPanel } from "@/components/AccountPanel";
 import { MapPanel, initialCenter } from "@/components/MapPanel";
 import { MemoriesPanel } from "@/components/MemoriesPanel";
@@ -222,7 +223,7 @@ export default function Home() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell h-dvh md:h-auto md:min-h-screen">
       <Sidebar
         user={user}
         savedCount={savedCount}
@@ -295,6 +296,8 @@ export default function Home() {
           <footer className="page-footer"><span>心に残る場所のための旅の記録。</span><span>あなただけのプライベートマップ <span className="footer-lock">·</span></span></footer>
         </div>
       </section>
+
+      <BottomNav activeTab={mobileTab} onTabChange={setMobileTab} />
 
       {authMode && (
         <AuthDialog
