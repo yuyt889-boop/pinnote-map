@@ -104,8 +104,9 @@ export function LocationMap({
     <APIProvider apiKey={googleMapsKey} language="ja" region="JP">
       <Map
         defaultCenter={initialCenter}
-        defaultZoom={12}
+        defaultZoom={10}
         gestureHandling="greedy"
+        mapId={process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID}
         disableDefaultUI
         zoomControl
         mapTypeControl={false}
